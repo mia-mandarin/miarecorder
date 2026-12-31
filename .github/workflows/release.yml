@@ -1,0 +1,65 @@
+name: Release MiaRecorder
+
+# Push a tag such as v1.0.0 to build the app and publish it as a release.
+# Run by hand, it only builds; the installer is then kept with the run for a few days.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15 # Apple silicon; the bundled tools are arm64 only
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Keep downloaded models and built helpers between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            models
+            vendor
+            build/helpers
+          key: helpers-${{ runner.arch }}-${{ hashFiles('scripts/fetch_*.sh', 'scripts/build_whisper.sh', 'scripts/build_sense_voice_worker.sh', 'scripts/sense_voice_worker.c') }}
+
+      - name: Test
+        run: swift test
+
+      - name: Build the app
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if [ -n "$VERSION" ]; then
+            export MIA_VERSION="${VERSION#v}"
+          fi
+          export MIA_BUILD="$GITHUB_RUN_NUMBER"
+          scripts/build_app.sh
+
+      - name: Package the installer
+        run: |
+          scripts/build_dmg.sh
+          cd dist && shasum -a 256 MiaRecorder.dmg | tee MiaRecorder.dmg.sha256
+
+      - name: Keep the installer with this run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiaRecorder
+          path: dist/
+          compression-level: 0
+          retention-days: 3
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/MiaRecorder.dmg dist/MiaRecorder.dmg.sha256 --title "MiaRecorder ${TAG#v}" --generate-notes --verify-tag
