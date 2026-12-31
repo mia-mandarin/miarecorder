@@ -1,0 +1,9 @@
+/.build/
+/build/
+/vendor/
+/dist/
+/models/
+.DS_Store
+*.xcuserstate
+/.swiftpm/
+/real-test/
