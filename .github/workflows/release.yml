@@ -1,10 +1,12 @@
 name: Release MiaRecorder
 
-# Push a tag such as v1.0.0 to build the app and publish it as a release.
-# Run by hand, it only builds; the installer is then kept with the run for a few days.
+# A push to main is tested, built and published as a release, unless a test fails. The file VERSION holds
+# the first two numbers (1.0); the third goes up by one with every release.
+# Other branches only build; the installer is then kept with the run for a few days.
 on:
   push:
-    tags: ["v*"]
+    branches: ["**"]
+    paths-ignore: ["README.md"]
   workflow_dispatch:
 
 permissions:
@@ -33,15 +35,11 @@ jobs:
       - name: Test
         run: swift test
 
+      - name: Choose the version
+        run: scripts/next_version.sh >> "$GITHUB_ENV"
+
       - name: Build the app
-        env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        run: |
-          if [ -n "$VERSION" ]; then
-            export MIA_VERSION="${VERSION#v}"
-          fi
-          export MIA_BUILD="$GITHUB_RUN_NUMBER"
-          scripts/build_app.sh
+        run: MIA_BUILD="$GITHUB_RUN_NUMBER" scripts/build_app.sh
 
       - name: Package the installer
         run: |
@@ -49,7 +47,7 @@ jobs:
           cd dist && shasum -a 256 MiaRecorder.dmg | tee MiaRecorder.dmg.sha256
 
       - name: Keep the installer with this run
-        if: github.ref_type != 'tag'
+        if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: MiaRecorder
@@ -58,8 +56,7 @@ jobs:
           retention-days: 3
 
       - name: Publish the release
-        if: github.ref_type == 'tag'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/MiaRecorder.dmg dist/MiaRecorder.dmg.sha256 --title "MiaRecorder ${TAG#v}" --notes-file INSTALL.md --verify-tag
+        run: gh release create "v$MIA_VERSION" dist/MiaRecorder.dmg dist/MiaRecorder.dmg.sha256 --title "MiaRecorder $MIA_VERSION" --notes-file INSTALL.md --target "$GITHUB_SHA"

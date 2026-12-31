@@ -33,4 +33,4 @@ scripts/build_dmg.sh   # packages dist/MiaRecorder.dmg
 swift test
 ```
 
-Pushing a tag such as `v1.0.0` tests, builds and publishes a release from GitHub Actions.
+A push to `main` is tested, built and published as a new release by GitHub Actions. `VERSION` holds the first two numbers; the third goes up by itself. Changes to this file alone do not make a release.
