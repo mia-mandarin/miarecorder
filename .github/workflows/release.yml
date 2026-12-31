@@ -62,4 +62,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/MiaRecorder.dmg dist/MiaRecorder.dmg.sha256 --title "MiaRecorder ${TAG#v}" --generate-notes --verify-tag
+        run: gh release create "$TAG" dist/MiaRecorder.dmg dist/MiaRecorder.dmg.sha256 --title "MiaRecorder ${TAG#v}" --notes-file INSTALL.md --verify-tag

@@ -18,6 +18,7 @@ mkdir -p "$STAGE_DIR" "$DIST_DIR"
 echo "==> Staging DMG contents..."
 cp -R "$APP_DIR" "$STAGE_DIR/MiaRecorder.app"
 ln -s /Applications "$STAGE_DIR/Applications"
+cp "$ROOT_DIR/INSTALL.md" "$STAGE_DIR/How to open 安装说明.txt"
 
 echo "==> Creating compressed offline DMG installer..."
 hdiutil create \
